@@ -112,7 +112,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
             {engines.error}
           </p>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-1 sm:gap-2">
           <EvalBar whiteCp={reviewEval?.whiteCp ?? liveCp} orientation={orientation} />
           <div className="flex-1">
             <Board
@@ -133,7 +133,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           {betterText}
         </p>
       </div>
-      <div className="min-w-0">
+      <div className="order-3 min-w-0 lg:order-none">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span>
             {game.white.username} ({game.white.rating}) – {game.black.username} ({game.black.rating}
@@ -145,7 +145,10 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
             </span>
           )}
         </div>
-        <div className="max-h-[32rem] overflow-y-auto rounded border border-stone-800 p-2">
+        <div
+          data-testid="move-list"
+          className="max-h-[32rem] overflow-y-auto rounded border border-stone-800 p-2"
+        >
           <MoveList
             mainline={mainline}
             moves={review?.moves ?? []}
@@ -158,7 +161,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           <LivePanel fen={current.fen} lines={live} />
         </div>
       </div>
-      <div className="lg:col-span-2 xl:col-span-1">
+      <div className="order-2 lg:order-none lg:col-span-2 xl:col-span-1">
         {review && (
           <Summary
             summary={review.summary}
@@ -167,7 +170,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           />
         )}
       </div>
-      <div className="lg:col-span-2 xl:col-span-3">
+      <div className="order-4 lg:order-none lg:col-span-2 xl:col-span-3">
         <EvalGraph
           evals={review?.evals ?? []}
           moves={review?.moves ?? []}

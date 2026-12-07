@@ -8,7 +8,7 @@ export function Layout() {
           satranc
         </Link>
       </header>
-      <main className="mx-auto max-w-7xl p-4">
+      <main className="mx-auto max-w-7xl px-1 py-3 sm:p-4">
         <Outlet />
       </main>
     </div>

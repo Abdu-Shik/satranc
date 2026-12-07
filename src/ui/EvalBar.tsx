@@ -11,7 +11,7 @@ export function EvalBar({
   const flipped = orientation === "black";
   return (
     <div
-      className={`relative flex w-5 shrink-0 overflow-hidden rounded-sm bg-stone-700 ${flipped ? "flex-col" : "flex-col-reverse"}`}
+      className={`relative flex w-3 shrink-0 sm:w-5 overflow-hidden rounded-sm bg-stone-700 ${flipped ? "flex-col" : "flex-col-reverse"}`}
       title={whiteCp === undefined ? "no evaluation" : formatEval(whiteCp)}
       data-testid="eval-bar"
     >
