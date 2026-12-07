@@ -27,7 +27,7 @@ export function createLabeler(engine: Evaluator) {
 
   async function label(beforeFen: string, afterFen: string, uci: string): Promise<MoveReview> {
     const [before, after] = await Promise.all([evaluate(beforeFen), evaluate(afterFen)]);
-    return reviewMoves([before, after], [uci], sideToMove(beforeFen), { book: false })[0];
+    return reviewMoves([before, after], [uci], sideToMove(beforeFen))[0];
   }
 
   return { label };

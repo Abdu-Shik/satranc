@@ -7,18 +7,18 @@ function ev(whiteCp: number, bestMoveUci: string | null = "a1a2"): PositionEval 
 }
 
 /** Builds evals where evals[i].bestMoveUci is never the played move unless stated. */
-function labels(cps: number[], played: string[], best: (string | null)[] = []) {
+function labels(cps: number[], played: string[], best: (string | null)[] = [], book = false) {
   const evals = cps.map((cp, i) => ev(cp, best[i] ?? "z9z9"));
-  return reviewMoves(evals, played).map((r) => r.label);
+  return reviewMoves(evals, played, "w", { book }).map((r) => r.label);
 }
 
 describe("reviewMoves", () => {
-  test("opening moves inside ±30 cp are book", () => {
-    expect(labels([20, 25], ["e2e4"])).toEqual(["book"]);
+  test("with book on, opening moves inside ±30 cp are book", () => {
+    expect(labels([20, 25], ["e2e4"], [], true)).toEqual(["book"]);
   });
 
   test("book stops at the first move leaving the ±30 window and never resumes", () => {
-    const result = labels([20, 25, 80, 20], ["e2e4", "e7e5", "g1f3"]);
+    const result = labels([20, 25, 80, 20], ["e2e4", "e7e5", "g1f3"], [], true);
     expect(result[0]).toBe("book");
     expect(result[1]).not.toBe("book");
     expect(result[2]).not.toBe("book");
@@ -113,8 +113,8 @@ describe("games starting with black to move", () => {
 });
 
 describe("book option", () => {
-  test("with book disabled, a quiet first move is not book", () => {
-    const [review] = reviewMoves([ev(20, "e2e4"), ev(25)], ["e2e4"], "w", { book: false });
+  test("book labels are off by default", () => {
+    const [review] = reviewMoves([ev(20, "e2e4"), ev(25)], ["e2e4"]);
     expect(review.label).toBe("best");
   });
 });

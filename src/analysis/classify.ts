@@ -27,7 +27,7 @@ export function reviewMoves(
   if (evals.length !== playedUci.length + 1) {
     throw new Error(`expected ${playedUci.length + 1} evals, got ${evals.length}`);
   }
-  let inBook = opts.book ?? true;
+  let inBook = opts.book ?? false;
   return playedUci.map((uci, i) => {
     const ply = i + 1;
     const sign = moverOf(ply, firstMover) === "w" ? 1 : -1;
