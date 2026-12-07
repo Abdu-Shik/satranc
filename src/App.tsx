@@ -1,3 +1,18 @@
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { GameList } from "./routes/GameList";
+import { Home } from "./routes/Home";
+import { Layout } from "./ui/Layout";
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: "/", element: <Home /> },
+      { path: "/u/:username", element: <GameList /> },
+    ],
+  },
+]);
+
 export default function App() {
-  return <h1 className="p-4 text-2xl font-bold">satranc</h1>;
+  return <RouterProvider router={router} />;
 }

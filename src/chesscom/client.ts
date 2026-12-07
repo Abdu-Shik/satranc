@@ -40,7 +40,10 @@ function toSummary(game: ApiGame, month: string): GameSummary {
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function createClient(fetchFn: typeof fetch = fetch, sleep = realSleep) {
+// window.fetch throws "Illegal invocation" when called detached from window, so wrap it.
+const browserFetch: typeof fetch = (input, init) => fetch(input, init);
+
+export function createClient(fetchFn: typeof fetch = browserFetch, sleep = realSleep) {
   // Chess.com tolerates serial requests but may refuse parallel ones: one in flight at a time.
   let queue: Promise<unknown> = Promise.resolve();
 
