@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatEval } from "../analysis/winrate";
+import type { GameSummary } from "../chesscom/types";
+import { useEngines } from "../engine/useEngines";
+import type { MoveNode, parsePgn } from "../game/tree";
+import { uciToSan } from "../game/tree";
+import { useReview } from "../review/useReview";
+import { Board } from "./Board";
+import { EvalBar } from "./EvalBar";
+import { isError } from "./labels";
+import { MoveList } from "./MoveList";
+
+export interface ReviewViewProps {
+  game: GameSummary;
+  username: string;
+  parsed: ReturnType<typeof parsePgn>;
+}
+
+function squares(uci: string | null): [string, string] | undefined {
+  return uci ? [uci.slice(0, 2), uci.slice(2, 4)] : undefined;
+}
+
+export function ReviewView({ game, username, parsed }: ReviewViewProps) {
+  const { mainline } = parsed;
+  const fens = useMemo(() => mainline.map((n) => n.fen), [mainline]);
+  const playedUci = useMemo(() => mainline.slice(1).map((n) => n.uci!), [mainline]);
+  const engines = useEngines();
+  const review = useReview(game.id, fens, playedUci, engines.review);
+
+  const [current, setCurrent] = useState<MoveNode>(mainline[0]);
+  const [orientation, setOrientation] = useState<"white" | "black">(
+    game.black.username.toLowerCase() === username ? "black" : "white",
+  );
+
+  const goEnd = useCallback(() => {
+    let node = current;
+    while (node.children[0]) node = node.children[0];
+    setCurrent(node);
+  }, [current]);
+
+  useEffect(() => {
+    function onKey(ev: KeyboardEvent) {
+      if (ev.target instanceof HTMLInputElement || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === "ArrowLeft" && current.parent) setCurrent(current.parent);
+      else if (ev.key === "ArrowRight" && current.children[0]) setCurrent(current.children[0]);
+      else if (ev.key === "ArrowUp") setCurrent(mainline[0]);
+      else if (ev.key === "ArrowDown") goEnd();
+      else if (ev.key === "f") setOrientation((o) => (o === "white" ? "black" : "white"));
+      else return;
+      ev.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current, mainline, goEnd]);
+
+  const onMove = useCallback(
+    (from: string, to: string) => {
+      const next = current.children.find((c) => c.uci?.startsWith(from + to));
+      if (next) setCurrent(next);
+    },
+    [current],
+  );
+
+  const positionEval = current.game ? review?.evals[current.ply] : undefined;
+  const moveReview = current.game && current.ply > 0 ? review?.moves[current.ply - 1] : undefined;
+  const before = current.game && current.ply > 0 ? review?.evals[current.ply - 1] : undefined;
+  const best = positionEval?.bestMoveUci;
+
+  let betterText: string | null = null;
+  if (
+    moveReview &&
+    isError(moveReview.label) &&
+    moveReview.bestMoveUci &&
+    before &&
+    current.parent
+  ) {
+    betterText = `Better was ${uciToSan(current.parent.fen, moveReview.bestMoveUci)} (${formatEval(before.whiteCp)})`;
+  }
+
+  return (
+    <div
+      data-review-pass={review?.pass ?? "none"}
+      className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]"
+    >
+      <div>
+        {engines.error && (
+          <p className="mb-2 rounded bg-red-900/50 px-3 py-2 text-sm text-red-200">
+            {engines.error}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <EvalBar whiteCp={positionEval?.whiteCp} orientation={orientation} />
+          <div className="flex-1">
+            <Board
+              fen={current.fen}
+              orientation={orientation}
+              lastMove={squares(current.uci)}
+              arrows={best ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : []}
+              badge={
+                moveReview && current.uci
+                  ? { square: current.uci.slice(2, 4), label: moveReview.label }
+                  : undefined
+              }
+              onMove={onMove}
+            />
+          </div>
+        </div>
+        <p data-testid="better-move" className="mt-2 min-h-6 text-sm text-stone-300">
+          {betterText}
+        </p>
+      </div>
+      <div className="min-w-0">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span>
+            {game.white.username} ({game.white.rating}) – {game.black.username} ({game.black.rating}
+            )
+          </span>
+          {review && review.pass !== "done" && (
+            <span className="rounded bg-stone-700 px-2 py-0.5 text-xs text-stone-300">
+              {review.pass === "fast" ? "analysing…" : "refining…"}
+            </span>
+          )}
+        </div>
+        <div className="max-h-[32rem] overflow-y-auto rounded border border-stone-800 p-2">
+          <MoveList
+            mainline={mainline}
+            moves={review?.moves ?? []}
+            current={current}
+            onSelect={setCurrent}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

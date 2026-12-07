@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { GameList } from "./routes/GameList";
 import { Home } from "./routes/Home";
+import { Review } from "./routes/Review";
 import { Layout } from "./ui/Layout";
 
 const router = createBrowserRouter([
@@ -9,6 +10,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/u/:username", element: <GameList /> },
+      { path: "/u/:username/game/:gameId", element: <Review /> },
     ],
   },
 ]);
