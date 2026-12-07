@@ -13,17 +13,27 @@ export function useReview(
   engine: UciEngine | null,
 ): ReviewState | null {
   const [state, setState] = useState<ReviewState | null>(null);
+  // undefined: cache not read yet; null: miss
+  const [cached, setCached] = useState<PositionEval[] | null | undefined>(undefined);
+
+  // The cache does not need the engine: a finished review shows even if Stockfish never loads.
+  useEffect(() => {
+    let cancelled = false;
+    void getCachedEvals(gameId).then((evals) => {
+      if (cancelled) return;
+      const hit = evals && evals.length === fens.length ? evals : null;
+      setCached(hit);
+      if (hit) setState(buildState(hit, playedUci, "done", sideToMove(fens[0])));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId, fens, playedUci]);
 
   useEffect(() => {
-    if (!engine) return;
+    if (!engine || cached !== null) return;
     const controller = new AbortController();
     void (async () => {
-      const cached = await getCachedEvals(gameId);
-      if (controller.signal.aborted) return;
-      if (cached && cached.length === fens.length) {
-        setState(buildState(cached, playedUci, "done", sideToMove(fens[0])));
-        return;
-      }
       try {
         const final = await runReview(fens, playedUci, engine, setState, controller.signal);
         await putCachedEvals(gameId, final.evals as PositionEval[]);
@@ -35,7 +45,7 @@ export function useReview(
       controller.abort();
       engine.stop();
     };
-  }, [gameId, fens, playedUci, engine]);
+  }, [gameId, fens, playedUci, engine, cached]);
 
   return state;
 }

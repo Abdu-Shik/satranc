@@ -26,6 +26,7 @@ export function EvalGraph({ evals, moves, current, onSelect }: EvalGraphProps) {
   const area = known > 0 ? `M0,${H} L${points.join(" L")} L${x(known - 1)},${H} Z` : "";
 
   function click(ev: MouseEvent<HTMLDivElement>) {
+    if (evals.length < 2) return;
     const rect = ev.currentTarget.getBoundingClientRect();
     const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
     onSelect(Math.round(ratio * last));

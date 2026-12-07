@@ -3,7 +3,10 @@ import type { EngineInfo, UciEngine } from "./uci";
 
 const FLUSH_MS = 150;
 
-/** Latest line per multipv (up to 3) for fen, deepening until fen changes. */
+/** Top 3 lines; capped so an idle tab does not keep a core busy forever. */
+export const LIVE_SEARCH = { multiPv: 3, depth: 30 } as const;
+
+/** Latest line per multipv (up to 3) for fen, deepening until depth 30 or until fen changes. */
 export function useLiveAnalysis(
   engine: UciEngine | null,
   fen: string,
@@ -14,7 +17,7 @@ export function useLiveAnalysis(
   useEffect(() => {
     if (!engine || !enabled) return;
     let cancelled = false;
-    const iterator = engine.analyse(fen, { multiPv: 3 })[Symbol.asyncIterator]();
+    const iterator = engine.analyse(fen, LIVE_SEARCH)[Symbol.asyncIterator]();
     const latest: EngineInfo[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
     const flush = () => {

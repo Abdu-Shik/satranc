@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { describe, expect, test } from "vitest";
 import type { PositionEval } from "../analysis/types";
-import { getCachedEvals, putCachedEvals } from "./cache";
+import { getCachedEvals, getCachedGame, putCachedEvals, putCachedGame } from "./cache";
 
 const evals: PositionEval[] = [
   { depth: 18, whiteCp: 20, bestMoveUci: "e2e4", pv: ["e2e4"] },
@@ -25,5 +25,24 @@ describe("review cache", () => {
     await db.put("reviews", { version: 0, evals }, "g2");
     db.close();
     expect(await getCachedEvals("g2")).toBeNull();
+  });
+});
+
+describe("game cache", () => {
+  test("stores and returns a game summary", async () => {
+    const game = {
+      id: "77",
+      url: "https://www.chess.com/game/live/77",
+      pgn: "1. e4 *",
+      timeClass: "rapid",
+      timeControl: "600",
+      endTime: 1,
+      white: { username: "a", rating: 1, result: "win" },
+      black: { username: "b", rating: 1, result: "resigned" },
+      month: "2026-11",
+    };
+    await putCachedGame(game);
+    expect(await getCachedGame("77")).toEqual(game);
+    expect(await getCachedGame("78")).toBeNull();
   });
 });

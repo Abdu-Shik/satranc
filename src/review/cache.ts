@@ -1,9 +1,11 @@
 import { openDB } from "idb";
 import type { IDBPDatabase } from "idb";
 import type { PositionEval } from "../analysis/types";
+import type { GameSummary } from "../chesscom/types";
 
 const DB_NAME = "satranc";
 const STORE = "reviews";
+const GAMES = "games";
 /** Bump when the stored eval format or depths change. */
 const CACHE_VERSION = 1;
 
@@ -15,9 +17,10 @@ interface CachedReview {
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
 function db(): Promise<IDBPDatabase> {
-  dbPromise ??= openDB(DB_NAME, 1, {
+  dbPromise ??= openDB(DB_NAME, 2, {
     upgrade(database) {
-      database.createObjectStore(STORE);
+      if (!database.objectStoreNames.contains(STORE)) database.createObjectStore(STORE);
+      if (!database.objectStoreNames.contains(GAMES)) database.createObjectStore(GAMES);
     },
   });
   return dbPromise;
@@ -39,5 +42,22 @@ export async function putCachedEvals(gameId: string, evals: PositionEval[]): Pro
     await (await db()).put(STORE, entry, gameId);
   } catch {
     // Private browsing or full storage: the review still works, it just is not cached.
+  }
+}
+
+/** Games opened before, so their review page works offline. Storage failures count as a miss. */
+export async function getCachedGame(gameId: string): Promise<GameSummary | null> {
+  try {
+    return ((await (await db()).get(GAMES, gameId)) as GameSummary | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function putCachedGame(game: GameSummary): Promise<void> {
+  try {
+    await (await db()).put(GAMES, game, game.id);
+  } catch {
+    // not cached; the game is fetched again next time
   }
 }

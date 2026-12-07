@@ -37,3 +37,9 @@ export async function mockChessCom(page: Page, opts: MockOptions = {}) {
     return reply(route, 404, JSON.stringify({ code: 0, message: "not found" }));
   });
 }
+
+/** Makes every Chess.com request fail as if offline. */
+export async function failChessCom(page: Page) {
+  await page.unroute(`${BASE}/**`);
+  await page.route(`${BASE}/**`, (route) => route.abort("internetdisconnected"));
+}

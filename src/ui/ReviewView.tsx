@@ -175,7 +175,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           evals={review?.evals ?? []}
           moves={review?.moves ?? []}
           current={current.game ? current.ply : null}
-          onSelect={(ply) => setCurrent(mainline[ply])}
+          onSelect={(ply) => setCurrent(mainline[Math.min(ply, mainline.length - 1)])}
         />
       </div>
     </div>

@@ -145,3 +145,18 @@ describe("findGame", () => {
     expect(await createClient(f.fn, noSleep).findGame("hikaru", "42")).toBeNull();
   });
 });
+
+describe("month cache", () => {
+  test("a month fetched in the last 5 minutes is served from memory", async () => {
+    const f = fakeFetch({ [`${BASE}/2026/11`]: () => json(month) });
+    let now = 0;
+    const client = createClient(f.fn, noSleep, () => now);
+    await client.getMonthGames(`${BASE}/2026/11`);
+    now = 4 * 60_000;
+    await client.getMonthGames(`${BASE}/2026/11`);
+    expect(f.calls).toHaveLength(1);
+    now = 6 * 60_000;
+    await client.getMonthGames(`${BASE}/2026/11`);
+    expect(f.calls).toHaveLength(2);
+  });
+});

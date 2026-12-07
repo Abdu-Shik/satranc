@@ -43,7 +43,18 @@ const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(reso
 // window.fetch throws "Illegal invocation" when called detached from window, so wrap it.
 const browserFetch: typeof fetch = (input, init) => fetch(input, init);
 
-export function createClient(fetchFn: typeof fetch = browserFetch, sleep = realSleep) {
+const MONTH_TTL_MS = 5 * 60_000;
+
+export function createClient(
+  fetchFn: typeof fetch = browserFetch,
+  sleep = realSleep,
+  now: () => number = Date.now,
+) {
+  // Opening a game from the list would otherwise download the same month again.
+  const months = new Map<
+    string,
+    { at: number; value: { games: GameSummary[]; hiddenVariants: number } }
+  >();
   // Chess.com tolerates serial requests but may refuse parallel ones: one in flight at a time.
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -83,16 +94,20 @@ export function createClient(fetchFn: typeof fetch = browserFetch, sleep = realS
   async function getMonthGames(
     archiveUrl: string,
   ): Promise<{ games: GameSummary[]; hiddenVariants: number }> {
+    const hit = months.get(archiveUrl);
+    if (hit && now() - hit.at < MONTH_TTL_MS) return hit.value;
     const body = await getJson<{ games: ApiGame[] }>(
       archiveUrl,
       () => new ArchiveNotFoundError(`Archive not found: ${archiveUrl}`),
     );
     const month = monthOf(archiveUrl);
     const standard = body.games.filter((g) => g.rules === "chess");
-    return {
+    const value = {
       games: standard.map((g) => toSummary(g, month)).sort((a, b) => b.endTime - a.endTime),
       hiddenVariants: body.games.length - standard.length,
     };
+    months.set(archiveUrl, { at: now(), value });
+    return value;
   }
 
   async function findGame(
