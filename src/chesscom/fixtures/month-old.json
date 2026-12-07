@@ -1,0 +1,23 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/live/900",
+      "pgn": "[Event \"Live Chess\"]\n[White \"friend\"]\n[Black \"hikaru\"]\n[Result \"0-1\"]\n\n1. e4 e5 2. Nf3 Nc6 0-1\n",
+      "time_control": "600",
+      "end_time": 1790000000,
+      "rated": true,
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "username": "hikaru",
+        "rating": 1500,
+        "result": "win"
+      },
+      "black": {
+        "username": "friend",
+        "rating": 1480,
+        "result": "resigned"
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/live/1001",
+      "pgn": "[Event \"Live Chess\"]\n[White \"friend\"]\n[Black \"hikaru\"]\n[Result \"0-1\"]\n\n1. e4 e5 2. Nf3 Nc6 0-1\n",
+      "time_control": "600",
+      "end_time": 1793000000,
+      "rated": true,
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "username": "friend",
+        "rating": 1500,
+        "result": "resigned"
+      },
+      "black": {
+        "username": "hikaru",
+        "rating": 1480,
+        "result": "win"
+      }
+    },
+    {
+      "url": "https://www.chess.com/game/live/1002",
+      "pgn": "[Event \"Live Chess\"]\n[White \"friend\"]\n[Black \"hikaru\"]\n[Result \"0-1\"]\n\n1. e4 e5 2. Nf3 Nc6 0-1\n",
+      "time_control": "600",
+      "end_time": 1793500000,
+      "rated": true,
+      "time_class": "rapid",
+      "rules": "chess960",
+      "white": {
+        "username": "hikaru",
+        "rating": 1500,
+        "result": "win"
+      },
+      "black": {
+        "username": "friend",
+        "rating": 1480,
+        "result": "checkmated"
+      }
+    },
+    {
+      "url": "https://www.chess.com/game/live/1003",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[White \"hikaru\"]\n[Black \"friend\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0\n",
+      "time_control": "600",
+      "end_time": 1794000000,
+      "rated": true,
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "username": "hikaru",
+        "rating": 1500,
+        "result": "win"
+      },
+      "black": {
+        "username": "friend",
+        "rating": 1480,
+        "result": "checkmated"
+      }
+    }
+  ]
+}
