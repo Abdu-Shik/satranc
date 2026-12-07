@@ -82,3 +82,53 @@ test("summary counts labels and the eval graph jumps to a move", async ({ page }
   await page.mouse.click(box.x + 2, box.y + box.height / 2);
   await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
 });
+
+/** Drags a piece on the chessground board (white at the bottom). */
+async function drag(page: Page, from: string, to: string) {
+  const box = (await page.locator("cg-board").boundingBox())!;
+  const size = box.width / 8;
+  const center = (sq: string) => ({
+    x: box.x + (sq.charCodeAt(0) - 97 + 0.5) * size,
+    y: box.y + (8 - Number(sq[1]) + 0.5) * size,
+  });
+  const a = center(from);
+  const b = center(to);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test("trying a move creates a variation with live analysis", async ({ page }) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await move(page, 5).click();
+  await drag(page, "g7", "g6");
+
+  const variation = page.getByTestId("variation");
+  await expect(variation).toHaveCount(1);
+  await expect(variation).toContainText("3... g6");
+  await expect(variation.getByTestId("var-move")).toHaveAttribute("aria-current", "true");
+
+  const lines = page.getByTestId("live-line");
+  await expect(lines).toHaveCount(3, { timeout: 30_000 });
+  await expect(lines.first()).toContainText(/[+-]\d+\.\d|[+-]M|0\.0/);
+
+  // continue the variation, then go back to the game
+  await drag(page, "h5", "e5");
+  await expect(variation.getByTestId("var-move")).toHaveCount(2);
+  await move(page, 4).click();
+  await expect(move(page, 4)).toHaveAttribute("aria-current", "true");
+
+  await page.getByRole("button", { name: "Delete variation" }).click();
+  await expect(page.getByTestId("variation")).toHaveCount(0);
+});
+
+test("deleting the variation you are on returns to the game", async ({ page }) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await move(page, 5).click();
+  await drag(page, "g7", "g6");
+  await page.getByRole("button", { name: "Delete variation" }).click();
+  await expect(move(page, 5)).toHaveAttribute("aria-current", "true");
+});

@@ -74,7 +74,7 @@ export function EvalGraph({ evals, moves, current, onSelect }: EvalGraphProps) {
             className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-stone-900"
             style={{
               left: `${(m.ply / last) * 100}%`,
-              top: `${y(after.whiteCp)}%`,
+              top: `${Math.min(94, Math.max(6, y(after.whiteCp)))}%`,
               background: LABEL_STYLE[m.label].color,
             }}
           />

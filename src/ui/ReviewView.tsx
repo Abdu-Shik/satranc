@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { formatEval } from "../analysis/winrate";
 import type { GameSummary } from "../chesscom/types";
 import { useEngines } from "../engine/useEngines";
+import { useLiveAnalysis } from "../engine/useLiveAnalysis";
 import type { MoveNode, parsePgn } from "../game/tree";
-import { uciToSan } from "../game/tree";
+import { addMove, deleteNode, uciToSan } from "../game/tree";
 import { useReview } from "../review/useReview";
 import { Board } from "./Board";
 import { EvalBar } from "./EvalBar";
 import { EvalGraph } from "./EvalGraph";
 import { isError } from "./labels";
+import { LivePanel } from "./LivePanel";
+import { scoreToWhiteCp } from "../analysis/winrate";
 import { MoveList } from "./MoveList";
 import { Summary } from "./Summary";
 
@@ -30,6 +33,9 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
   const review = useReview(game.id, fens, playedUci, engines.review);
 
   const [current, setCurrent] = useState<MoveNode>(mainline[0]);
+  // The move tree is mutable; bump this to re-render after adding or deleting a variation.
+  const [, treeChanged] = useReducer((n: number) => n + 1, 0);
+  const live = useLiveAnalysis(engines.live, current.fen, true);
   const [orientation, setOrientation] = useState<"white" | "black">(
     game.black.username.toLowerCase() === username ? "black" : "white",
   );
@@ -57,16 +63,32 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
 
   const onMove = useCallback(
     (from: string, to: string) => {
-      const next = current.children.find((c) => c.uci?.startsWith(from + to));
-      if (next) setCurrent(next);
+      const before = current.children.length;
+      const next = addMove(current, from, to);
+      if (!next) return;
+      if (current.children.length !== before) treeChanged();
+      setCurrent(next);
     },
     [current],
   );
 
-  const positionEval = current.game ? review?.evals[current.ply] : undefined;
+  const onDelete = useCallback(
+    (node: MoveNode) => {
+      let onDeleted = false;
+      for (let n: MoveNode | null = current; n; n = n.parent) if (n === node) onDeleted = true;
+      deleteNode(node);
+      treeChanged();
+      if (onDeleted) setCurrent(node.parent!);
+    },
+    [current],
+  );
+
+  const reviewEval = current.game ? review?.evals[current.ply] : undefined;
+  const turn = current.fen.split(" ")[1] === "b" ? "b" : "w";
+  const liveCp = live[0] ? scoreToWhiteCp(live[0].score, turn) : undefined;
   const moveReview = current.game && current.ply > 0 ? review?.moves[current.ply - 1] : undefined;
   const before = current.game && current.ply > 0 ? review?.evals[current.ply - 1] : undefined;
-  const best = positionEval?.bestMoveUci;
+  const best = reviewEval?.bestMoveUci ?? live[0]?.pv[0] ?? null;
 
   let betterText: string | null = null;
   if (
@@ -91,7 +113,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           </p>
         )}
         <div className="flex gap-2">
-          <EvalBar whiteCp={positionEval?.whiteCp} orientation={orientation} />
+          <EvalBar whiteCp={reviewEval?.whiteCp ?? liveCp} orientation={orientation} />
           <div className="flex-1">
             <Board
               fen={current.fen}
@@ -129,7 +151,11 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
             moves={review?.moves ?? []}
             current={current}
             onSelect={setCurrent}
+            onDelete={onDelete}
           />
+        </div>
+        <div className="mt-3">
+          <LivePanel fen={current.fen} lines={live} />
         </div>
       </div>
       <div className="lg:col-span-2 xl:col-span-1">

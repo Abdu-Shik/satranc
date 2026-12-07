@@ -1,4 +1,5 @@
 import type { MoveReview } from "../analysis/types";
+import { lineFrom, movePrefix, toRows } from "../game/rows";
 import type { MoveNode } from "../game/tree";
 import { LABEL_STYLE } from "./labels";
 
@@ -7,6 +8,7 @@ export interface MoveListProps {
   moves: (MoveReview | undefined)[];
   current: MoveNode;
   onSelect(node: MoveNode): void;
+  onDelete(node: MoveNode): void;
 }
 
 function MoveButton({
@@ -42,26 +44,64 @@ function MoveButton({
   );
 }
 
-interface Row {
-  no: number;
-  white?: MoveNode;
-  black?: MoveNode;
+/** Variations branching off a game node: every child that is not part of the game. */
+function branchesOf(node: MoveNode): MoveNode[] {
+  return node.children.filter((c) => !c.game);
 }
 
-/** Groups a line of moves into numbered rows; a line may start with black to move. */
-export function toRows(line: MoveNode[]): Row[] {
-  const rows: Row[] = [];
-  for (const node of line) {
-    const [, side, , , , fullmove] = node.parent!.fen.split(" ");
-    const no = Number(fullmove) || 1;
-    if (side === "w") rows.push({ no, white: node });
-    else if (rows.at(-1)?.no === no && !rows.at(-1)!.black) rows.at(-1)!.black = node;
-    else rows.push({ no, black: node });
-  }
-  return rows;
+function Variation({
+  start,
+  current,
+  onSelect,
+  onDelete,
+}: {
+  start: MoveNode;
+  current: MoveNode;
+  onSelect(node: MoveNode): void;
+  onDelete(node: MoveNode): void;
+}) {
+  const line = lineFrom(start);
+  return (
+    <div
+      data-testid="variation"
+      className="my-0.5 ml-4 flex flex-wrap items-center gap-x-1 border-l-2 border-stone-700 pl-2 text-stone-300"
+    >
+      {line.map((node, i) => (
+        <span key={node.id} className="contents">
+          <button
+            data-testid="var-move"
+            aria-current={node === current ? "true" : undefined}
+            onClick={() => onSelect(node)}
+            className={`rounded px-1 ${node === current ? "bg-stone-600 text-stone-100" : "hover:bg-stone-800"}`}
+          >
+            {movePrefix(node, i === 0)}
+            {movePrefix(node, i === 0) && " "}
+            {node.san}
+          </button>
+          {node.children.slice(1).map((child) => (
+            <Variation
+              key={child.id}
+              start={child}
+              current={current}
+              onSelect={onSelect}
+              onDelete={onDelete}
+            />
+          ))}
+        </span>
+      ))}
+      <button
+        aria-label="Delete variation"
+        title="Delete variation"
+        onClick={() => onDelete(start)}
+        className="ml-1 rounded px-1 text-stone-500 hover:bg-stone-800 hover:text-red-400"
+      >
+        ✕
+      </button>
+    </div>
+  );
 }
 
-export function MoveList({ mainline, moves, current, onSelect }: MoveListProps) {
+export function MoveList({ mainline, moves, current, onSelect, onDelete }: MoveListProps) {
   const cell = (node: MoveNode | undefined) =>
     node ? (
       <MoveButton
@@ -74,13 +114,25 @@ export function MoveList({ mainline, moves, current, onSelect }: MoveListProps) 
       <span className="px-1.5 text-stone-500">…</span>
     );
 
+  const variations = (node: MoveNode | undefined) =>
+    node
+      ? branchesOf(node).map((start) => (
+          <div key={start.id} className="col-span-3">
+            <Variation start={start} current={current} onSelect={onSelect} onDelete={onDelete} />
+          </div>
+        ))
+      : null;
+
   return (
     <ol className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 text-sm">
+      {variations(mainline[0])}
       {toRows(mainline.slice(1)).map((row) => (
         <li key={row.no} className="contents">
           <span className="py-0.5 pr-2 text-right text-stone-500">{row.no}.</span>
           {cell(row.white)}
           {cell(row.black)}
+          {variations(row.white)}
+          {variations(row.black)}
         </li>
       ))}
     </ol>
