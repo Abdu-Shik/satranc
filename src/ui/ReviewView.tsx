@@ -188,7 +188,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
         </div>
         <nav
           aria-label="Move navigation"
-          className="bg-ink border-line fixed inset-x-0 bottom-0 z-10 border-t px-3 py-2"
+          className="bg-ink border-line fixed inset-x-0 bottom-0 z-10 border-t px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
         >
           <NavButtons actions={nav} withFlip />
         </nav>

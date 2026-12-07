@@ -23,3 +23,12 @@
 body {
   @apply bg-ink text-fg font-sans antialiased;
 }
+
+/* chessground's base CSS shifts the a–h row 24px right at full width, so it hangs past the
+   board's edge and makes phone pages scroll sideways. Keep it inside the board. */
+html .cg-wrap coords.files {
+  left: 0;
+  text-align: right;
+  padding-right: 3px;
+  box-sizing: border-box;
+}
