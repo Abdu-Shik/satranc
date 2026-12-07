@@ -205,3 +205,14 @@ test("a drag still lands on the right square after the board moves down the page
   await drag(page, "h5", "e5");
   await expect(page.getByTestId("var-move")).toHaveCount(2);
 });
+
+test("the board uses the design's square colours", async ({ page }) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  const style = await page.locator("cg-board").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { color: s.backgroundColor, image: s.backgroundImage };
+  });
+  expect(style.color).toBe("rgb(236, 218, 185)");
+  expect(style.image).toContain("rgb(181, 136, 99)");
+});

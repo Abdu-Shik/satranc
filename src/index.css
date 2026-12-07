@@ -42,3 +42,21 @@ html .cg-wrap coords.files {
   background: rgb(255 255 255 / 0.38);
   pointer-events: none;
 }
+
+/* Board squares from the design (light #ecdab9, dark #b58863), replacing chessground's
+   brown SVG. One tile = 2x2 squares; a8 (top-left) is light in both orientations. */
+html cg-board {
+  background-color: #ecdab9;
+  background-image: conic-gradient(
+    #b58863 90deg,
+    #ecdab9 90deg 180deg,
+    #b58863 180deg 270deg,
+    #ecdab9 270deg
+  );
+  background-size: 25% 25%;
+}
+
+/* Last move: blends to #d9d67a on light squares and #b9a94a on dark ones, as in the design. */
+html cg-board square.last-move {
+  background-color: rgb(200 205 30 / 0.5);
+}
