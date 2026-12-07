@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import month from "./fixtures/month.json";
-import { formatTimeControl, opponentOf, outcomeFor } from "./format";
+import {
+  filterByTimeClass,
+  formatMonth,
+  formatTimeControl,
+  opponentOf,
+  outcomeFor,
+  timeClassLabel,
+} from "./format";
 import type { GameSummary } from "./types";
 
 function summary(i: number): GameSummary {
@@ -38,5 +45,23 @@ describe("format", () => {
     ["1/86400", "daily"],
   ])("formatTimeControl(%s) = %s", (tc, text) => {
     expect(formatTimeControl(tc)).toBe(text);
+  });
+});
+
+describe("list helpers", () => {
+  test("formatMonth names the month", () => {
+    expect(formatMonth("2026-11")).toBe("November 2026");
+    expect(formatMonth("2026-01")).toBe("January 2026");
+  });
+
+  test("filterByTimeClass keeps all or one class", () => {
+    const games = [summary(0), { ...summary(2), timeClass: "blitz" }];
+    expect(filterByTimeClass(games, "all")).toHaveLength(2);
+    expect(filterByTimeClass(games, "blitz").map((g) => g.timeClass)).toEqual(["blitz"]);
+    expect(filterByTimeClass(games, "bullet")).toEqual([]);
+  });
+
+  test("timeClassLabel capitalizes", () => {
+    expect(timeClassLabel("rapid")).toBe("Rapid");
   });
 });

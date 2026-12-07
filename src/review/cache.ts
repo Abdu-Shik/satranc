@@ -61,3 +61,13 @@ export async function putCachedGame(game: GameSummary): Promise<void> {
     // not cached; the game is fetched again next time
   }
 }
+
+/** Ids of games that have a finished review stored. */
+export async function listReviewedIds(): Promise<Set<string>> {
+  try {
+    const keys = await (await db()).getAllKeys(STORE);
+    return new Set(keys.map(String));
+  } catch {
+    return new Set();
+  }
+}

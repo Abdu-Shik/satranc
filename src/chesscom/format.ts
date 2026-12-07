@@ -30,3 +30,35 @@ export function formatTimeControl(tc: string): string {
   const baseText = Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
   return inc ? `${baseText}+${inc}` : `${baseText} min`;
 }
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2026-11" → "November 2026" */
+export function formatMonth(month: string): string {
+  const [year, m] = month.split("-");
+  return `${MONTHS[Number(m) - 1] ?? m} ${year}`;
+}
+
+export const TIME_CLASSES = ["bullet", "blitz", "rapid", "daily"] as const;
+export type TimeFilter = "all" | (typeof TIME_CLASSES)[number];
+
+export function filterByTimeClass(games: GameSummary[], filter: TimeFilter): GameSummary[] {
+  return filter === "all" ? games : games.filter((g) => g.timeClass === filter);
+}
+
+export function timeClassLabel(timeClass: string): string {
+  return timeClass.charAt(0).toUpperCase() + timeClass.slice(1);
+}

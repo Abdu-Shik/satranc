@@ -2,7 +2,13 @@ import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { describe, expect, test } from "vitest";
 import type { PositionEval } from "../analysis/types";
-import { getCachedEvals, getCachedGame, putCachedEvals, putCachedGame } from "./cache";
+import {
+  getCachedEvals,
+  getCachedGame,
+  listReviewedIds,
+  putCachedEvals,
+  putCachedGame,
+} from "./cache";
 
 const evals: PositionEval[] = [
   { depth: 18, whiteCp: 20, bestMoveUci: "e2e4", pv: ["e2e4"] },
@@ -44,5 +50,16 @@ describe("game cache", () => {
     await putCachedGame(game);
     expect(await getCachedGame("77")).toEqual(game);
     expect(await getCachedGame("78")).toBeNull();
+  });
+});
+
+describe("reviewed ids", () => {
+  test("lists games with a stored review", async () => {
+    await putCachedEvals("r1", evals);
+    await putCachedEvals("r2", evals);
+    const ids = await listReviewedIds();
+    expect(ids.has("r1")).toBe(true);
+    expect(ids.has("r2")).toBe(true);
+    expect(ids.has("nope")).toBe(false);
   });
 });
