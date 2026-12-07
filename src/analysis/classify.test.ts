@@ -90,3 +90,24 @@ describe("summarize", () => {
     expect(s.white.counts.mistake).toBe(1);
   });
 });
+
+describe("games starting with black to move", () => {
+  test("ply 1 is black's move when firstMover is b", () => {
+    // black to move, eval goes from 0 to +300 for white: a mistake by black
+    const evals = [ev(0), ev(300)];
+    const [review] = reviewMoves(evals, ["e7e5"], "b");
+    expect(review.label).toBe("mistake");
+  });
+
+  test("summarize puts ply 1 on black's side when black moved first", () => {
+    const s = summarize(
+      [
+        { ply: 1, label: "blunder", accuracy: 10, winDrop: 40, bestMoveUci: null },
+        { ply: 2, label: "best", accuracy: 100, winDrop: 0, bestMoveUci: null },
+      ],
+      "b",
+    );
+    expect(s.black.counts.blunder).toBe(1);
+    expect(s.white.accuracy).toBe(100);
+  });
+});

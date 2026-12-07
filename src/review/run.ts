@@ -22,16 +22,25 @@ export function buildState(
   evals: (PositionEval | undefined)[],
   playedUci: string[],
   pass: ReviewPass,
+  firstMover: "w" | "b" = "w",
 ): ReviewState {
   // Book detection walks from move 1, so only the contiguous evaluated prefix is reviewed.
   let known = 0;
   while (known < evals.length && evals[known]) known++;
   const reviewed =
     known >= 2
-      ? reviewMoves(evals.slice(0, known) as PositionEval[], playedUci.slice(0, known - 1))
+      ? reviewMoves(
+          evals.slice(0, known) as PositionEval[],
+          playedUci.slice(0, known - 1),
+          firstMover,
+        )
       : [];
   const moves: (MoveReview | undefined)[] = playedUci.map((_, i) => reviewed[i]);
-  return { pass, evals: [...evals], moves, summary: summarize(reviewed) };
+  return { pass, evals: [...evals], moves, summary: summarize(reviewed, firstMover) };
+}
+
+export function sideToMove(fen: string | undefined): "w" | "b" {
+  return fen?.split(" ")[1] === "b" ? "b" : "w";
 }
 
 function throwIfAborted(signal: AbortSignal) {
@@ -47,6 +56,7 @@ export async function runReview(
   signal: AbortSignal,
 ): Promise<ReviewState> {
   const evals: (PositionEval | undefined)[] = fens.map(() => undefined);
+  const firstMover = sideToMove(fens[0]);
   for (const [pass, depth] of [
     ["fast", FAST_DEPTH],
     ["deep", DEEP_DEPTH],
@@ -55,10 +65,10 @@ export async function runReview(
       throwIfAborted(signal);
       evals[i] = await engine.evaluate(fens[i], depth);
       throwIfAborted(signal);
-      onUpdate(buildState(evals, playedUci, pass));
+      onUpdate(buildState(evals, playedUci, pass, firstMover));
     }
   }
-  const final = buildState(evals, playedUci, "done");
+  const final = buildState(evals, playedUci, "done", firstMover);
   onUpdate(final);
   return final;
 }

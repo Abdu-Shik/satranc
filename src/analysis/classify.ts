@@ -11,15 +11,25 @@ function thresholdLabel(winDrop: number): MoveLabel {
   return "good";
 }
 
+/** Side that plays ply `ply` (1-based) when `firstMover` plays ply 1. */
+export function moverOf(ply: number, firstMover: "w" | "b"): "w" | "b" {
+  const other = firstMover === "w" ? "b" : "w";
+  return ply % 2 === 1 ? firstMover : other;
+}
+
 /** evals[i] is the position before playedUci[i]; evals has one more entry than playedUci. */
-export function reviewMoves(evals: PositionEval[], playedUci: string[]): MoveReview[] {
+export function reviewMoves(
+  evals: PositionEval[],
+  playedUci: string[],
+  firstMover: "w" | "b" = "w",
+): MoveReview[] {
   if (evals.length !== playedUci.length + 1) {
     throw new Error(`expected ${playedUci.length + 1} evals, got ${evals.length}`);
   }
   let inBook = true;
   return playedUci.map((uci, i) => {
     const ply = i + 1;
-    const sign = ply % 2 === 1 ? 1 : -1;
+    const sign = moverOf(ply, firstMover) === "w" ? 1 : -1;
     const before = evals[i];
     const after = evals[i + 1];
     const winBefore = winPercent(sign * before.whiteCp);
@@ -52,9 +62,12 @@ function summarizeSide(reviews: MoveReview[]): SideSummary {
   return { accuracy, counts };
 }
 
-export function summarize(reviews: MoveReview[]): { white: SideSummary; black: SideSummary } {
+export function summarize(
+  reviews: MoveReview[],
+  firstMover: "w" | "b" = "w",
+): { white: SideSummary; black: SideSummary } {
   return {
-    white: summarizeSide(reviews.filter((r) => r.ply % 2 === 1)),
-    black: summarizeSide(reviews.filter((r) => r.ply % 2 === 0)),
+    white: summarizeSide(reviews.filter((r) => moverOf(r.ply, firstMover) === "w")),
+    black: summarizeSide(reviews.filter((r) => moverOf(r.ply, firstMover) === "b")),
   };
 }

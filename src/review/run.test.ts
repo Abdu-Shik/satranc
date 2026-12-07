@@ -64,3 +64,18 @@ describe("buildState", () => {
     expect(state.summary.white.accuracy).toBeNull();
   });
 });
+
+describe("first mover", () => {
+  test("runReview credits ply 1 to black when the first position has black to move", async () => {
+    const { evaluator } = fakeEvaluator();
+    const final = await runReview(
+      ["start b", "after1 w"],
+      ["e7e5"],
+      evaluator,
+      () => {},
+      new AbortController().signal,
+    );
+    expect(final.summary.black.accuracy).not.toBeNull();
+    expect(final.summary.white.accuracy).toBeNull();
+  });
+});
