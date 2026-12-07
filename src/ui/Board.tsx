@@ -89,5 +89,16 @@ export function Board(props: BoardProps) {
     };
   }, []);
 
-  return <div ref={el} className="aspect-square w-full" />;
+  // chessground caches the board's screen position and only refreshes it on window resize
+  // or scroll. Re-measure on every press, so content appearing above the board after load
+  // can't make a drag land on the wrong square. Capture phase runs before chessground's own.
+  return (
+    <div
+      ref={el}
+      className="aspect-square w-full"
+      onPointerDownCapture={() => api.current?.state.dom.bounds.clear()}
+      onMouseDownCapture={() => api.current?.state.dom.bounds.clear()}
+      onTouchStartCapture={() => api.current?.state.dom.bounds.clear()}
+    />
+  );
 }

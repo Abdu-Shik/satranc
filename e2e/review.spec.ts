@@ -157,3 +157,51 @@ test("on-screen buttons step through the game and the verdict explains each move
   await page.getByRole("button", { name: "Flip board" }).click();
   await expect(page.locator(".cg-wrap.orientation-black")).toHaveCount(1);
 });
+
+test("a tried move gets a label, the board shows you are exploring, and Back to game returns", async ({
+  page,
+}) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await expect(page.locator("[data-review-pass]")).toHaveAttribute("data-review-pass", "done", {
+    timeout: 60_000,
+  });
+  await move(page, 5).click();
+  await expect(page.getByTestId("exploring")).toHaveCount(0);
+  await drag(page, "g7", "g6");
+  const tried = page.getByTestId("var-move").first();
+  await expect(tried).toHaveAttribute("data-label", /best|good|inaccuracy|mistake|blunder/, {
+    timeout: 20_000,
+  });
+  await expect(page.locator("[data-exploring]")).toHaveCount(1);
+  await expect(page.getByTestId("better-move")).toContainText("3... g6 is");
+  await page.getByRole("button", { name: "Back to game" }).click();
+  await expect(move(page, 5)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("[data-exploring]")).toHaveCount(0);
+});
+
+test("engine lines sit above the move list", async ({ page }) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  const lines = (await page.getByText("Stockfish", { exact: true }).boundingBox())!;
+  const list = (await page.getByTestId("move-list").boundingBox())!;
+  expect(lines.y).toBeLessThan(list.y);
+});
+
+test("a drag still lands on the right square after the board moves down the page", async ({
+  page,
+}) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await move(page, 5).click();
+  await drag(page, "g7", "g6");
+  await expect(page.getByTestId("var-move")).toHaveCount(1);
+  // something appears above the board between two drags, e.g. an error banner
+  await page.evaluate(() => {
+    const spacer = document.createElement("div");
+    spacer.style.height = "60px";
+    document.querySelector("main")!.prepend(spacer);
+  });
+  await drag(page, "h5", "e5");
+  await expect(page.getByTestId("var-move")).toHaveCount(2);
+});

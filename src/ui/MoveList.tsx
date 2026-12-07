@@ -9,6 +9,8 @@ export interface MoveListProps {
   current: MoveNode;
   onSelect(node: MoveNode): void;
   onDelete(node: MoveNode): void;
+  /** labels for moves tried in the editor, keyed by node id */
+  lineLabels?: Map<number, MoveReview>;
 }
 
 function MoveButton({
@@ -54,11 +56,13 @@ function Variation({
   current,
   onSelect,
   onDelete,
+  labels,
 }: {
   start: MoveNode;
   current: MoveNode;
   onSelect(node: MoveNode): void;
   onDelete(node: MoveNode): void;
+  labels: Map<number, MoveReview>;
 }) {
   const line = lineFrom(start);
   return (
@@ -70,6 +74,7 @@ function Variation({
         <span key={node.id} className="contents">
           <button
             data-testid="var-move"
+            data-label={labels.get(node.id)?.label}
             aria-current={node === current ? "true" : undefined}
             onClick={() => onSelect(node)}
             className={`rounded-md px-2 py-0.5 ${node === current ? "bg-selected text-fg" : "hover:bg-hover"}`}
@@ -77,6 +82,15 @@ function Variation({
             {movePrefix(node, i === 0)}
             {movePrefix(node, i === 0) && " "}
             {node.san}
+            {labels.get(node.id) && (
+              <span
+                className="ml-1 text-xs font-extrabold"
+                style={{ color: LABEL_STYLE[labels.get(node.id)!.label].color }}
+                title={LABEL_STYLE[labels.get(node.id)!.label].text}
+              >
+                {LABEL_STYLE[labels.get(node.id)!.label].symbol}
+              </span>
+            )}
           </button>
           {node.children.slice(1).map((child) => (
             <Variation
@@ -85,6 +99,7 @@ function Variation({
               current={current}
               onSelect={onSelect}
               onDelete={onDelete}
+              labels={labels}
             />
           ))}
         </span>
@@ -112,7 +127,16 @@ function Variation({
   );
 }
 
-export function MoveList({ mainline, moves, current, onSelect, onDelete }: MoveListProps) {
+const NO_LABELS = new Map<number, MoveReview>();
+
+export function MoveList({
+  mainline,
+  moves,
+  current,
+  onSelect,
+  onDelete,
+  lineLabels = NO_LABELS,
+}: MoveListProps) {
   const cell = (node: MoveNode | undefined) =>
     node ? (
       <MoveButton
@@ -129,7 +153,13 @@ export function MoveList({ mainline, moves, current, onSelect, onDelete }: MoveL
     node
       ? branchesOf(node).map((start) => (
           <div key={start.id} className="col-span-3">
-            <Variation start={start} current={current} onSelect={onSelect} onDelete={onDelete} />
+            <Variation
+              start={start}
+              current={current}
+              onSelect={onSelect}
+              onDelete={onDelete}
+              labels={lineLabels}
+            />
           </div>
         ))
       : null;

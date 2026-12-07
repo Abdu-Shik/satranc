@@ -51,3 +51,9 @@ describe("moveVerdict", () => {
     expect(moveVerdict("2. Bc4", "good", null, null).title).toBe("2. Bc4 is a good move");
   });
 });
+
+describe("moveVerdict without an eval", () => {
+  test("names the better move alone", () => {
+    expect(moveVerdict("4. Qf3", "mistake", "Nf3", null).detail).toBe("Better was Nf3.");
+  });
+});

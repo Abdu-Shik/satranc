@@ -111,3 +111,10 @@ describe("games starting with black to move", () => {
     expect(s.white.accuracy).toBe(100);
   });
 });
+
+describe("book option", () => {
+  test("with book disabled, a quiet first move is not book", () => {
+    const [review] = reviewMoves([ev(20, "e2e4"), ev(25)], ["e2e4"], "w", { book: false });
+    expect(review.label).toBe("best");
+  });
+});

@@ -22,11 +22,12 @@ export function reviewMoves(
   evals: PositionEval[],
   playedUci: string[],
   firstMover: "w" | "b" = "w",
+  opts: { book?: boolean } = {},
 ): MoveReview[] {
   if (evals.length !== playedUci.length + 1) {
     throw new Error(`expected ${playedUci.length + 1} evals, got ${evals.length}`);
   }
-  let inBook = true;
+  let inBook = opts.book ?? true;
   return playedUci.map((uci, i) => {
     const ply = i + 1;
     const sign = moverOf(ply, firstMover) === "w" ? 1 : -1;

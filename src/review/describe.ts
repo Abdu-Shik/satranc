@@ -45,6 +45,9 @@ export function moveVerdict(
   const isError = label === "inaccuracy" || label === "mistake" || label === "blunder";
   return {
     title: `${move} is ${ARTICLE[label]}`,
-    detail: isError && betterSan ? `Better was ${betterSan} (${betterEval}).` : null,
+    detail:
+      isError && betterSan
+        ? `Better was ${betterSan}${betterEval ? ` (${betterEval})` : ""}.`
+        : null,
   };
 }

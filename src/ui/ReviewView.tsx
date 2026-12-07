@@ -19,6 +19,7 @@ import type { NavActions } from "./NavButtons";
 import { PlayersBar, PlayerStrip } from "./Players";
 import { useMediaQuery } from "./useMediaQuery";
 import { Verdict } from "./Verdict";
+import { useLineLabels } from "../variation/useLineLabels";
 
 export interface ReviewViewProps {
   game: GameSummary;
@@ -39,7 +40,8 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
 
   const [current, setCurrent] = useState<MoveNode>(mainline[0]);
   // The move tree is mutable; bump this to re-render after adding or deleting a variation.
-  const [, treeChanged] = useReducer((n: number) => n + 1, 0);
+  const [treeVersion, treeChanged] = useReducer((n: number) => n + 1, 0);
+  const lineLabels = useLineLabels(parsed.root, current, treeVersion);
   const live = useLiveAnalysis(engines.live, current.fen, true);
   const [orientation, setOrientation] = useState<"white" | "black">(
     game.black.username.toLowerCase() === username ? "black" : "white",
@@ -91,7 +93,19 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
   const reviewEval = current.game ? review?.evals[current.ply] : undefined;
   const turn = current.fen.split(" ")[1] === "b" ? "b" : "w";
   const liveCp = live[0] ? scoreToWhiteCp(live[0].score, turn) : undefined;
-  const moveReview = current.game && current.ply > 0 ? review?.moves[current.ply - 1] : undefined;
+  const moveReview =
+    current.game && current.ply > 0
+      ? review?.moves[current.ply - 1]
+      : current.game
+        ? undefined
+        : lineLabels.get(current.id);
+  // the game move your line branched from; null while on the game itself
+  let branchPoint: MoveNode | null = null;
+  if (!current.game) {
+    let n: MoveNode | null = current;
+    while (n && !n.game) n = n.parent;
+    branchPoint = n;
+  }
   const before = current.game && current.ply > 0 ? review?.evals[current.ply - 1] : undefined;
   const best = reviewEval?.bestMoveUci ?? live[0]?.pv[0] ?? null;
 
@@ -119,7 +133,21 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
     flip: () => setOrientation((o) => (o === "white" ? "black" : "white")),
   };
 
-  const board = (
+  const exploring = branchPoint && (
+    <div
+      data-testid="exploring"
+      className="border-line bg-raised flex items-center justify-between gap-3 rounded-lg border px-3 py-1.5 text-sm"
+    >
+      <span className="text-soft">Exploring your line</span>
+      <button
+        onClick={() => setCurrent(branchPoint)}
+        className="bg-accent text-accent-ink rounded-md px-2.5 py-1 text-xs font-semibold"
+      >
+        Back to game
+      </button>
+    </div>
+  );
+  const boardEl = (
     <Board
       fen={current.fen}
       orientation={orientation}
@@ -132,6 +160,11 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
       }
       onMove={onMove}
     />
+  );
+  const board = (
+    <div data-exploring={branchPoint ? "true" : undefined} className="board-frame">
+      {boardEl}
+    </div>
   );
   const evalCp = reviewEval?.whiteCp ?? liveCp;
   const status = review && review.pass !== "done" && (
@@ -153,6 +186,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
         current={current}
         onSelect={setCurrent}
         onDelete={onDelete}
+        lineLabels={lineLabels}
       />
     </div>
   );
@@ -179,10 +213,11 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
         </div>
         <PlayerStrip color={bottom} player={game[bottom]} summary={review?.summary[bottom]} />
         <div className="flex flex-col gap-2.5 px-2">
+          {exploring}
           {verdict}
           {status && <div>{status}</div>}
-          {moveList}
           <LivePanel fen={current.fen} lines={live} />
+          {moveList}
           {review && <LabelCounts summary={review.summary} />}
           {graph}
         </div>
@@ -208,6 +243,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
           </div>
           <div className="flex flex-col gap-3 pl-6">
             <NavButtons actions={nav} withFlip />
+            {exploring}
             {verdict}
           </div>
         </section>
@@ -217,8 +253,8 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
         >
           {status && <div className="flex justify-end">{status}</div>}
           {review && <LabelCounts summary={review.summary} />}
-          {moveList}
           <LivePanel fen={current.fen} lines={live} />
+          {moveList}
         </section>
       </div>
       {graph}

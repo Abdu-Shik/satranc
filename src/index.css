@@ -32,3 +32,13 @@ html .cg-wrap coords.files {
   padding-right: 3px;
   box-sizing: border-box;
 }
+
+/* Exploring your own line: wash out the squares, keep the pieces crisp. Pieces sit at z-index 2. */
+.board-frame[data-exploring] cg-board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(255 255 255 / 0.38);
+  pointer-events: none;
+}
