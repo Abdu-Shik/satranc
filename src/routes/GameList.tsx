@@ -11,14 +11,19 @@ const OUTCOME_STYLE = {
   draw: "bg-stone-600",
 } as const;
 
+/** Keyed by username so switching players starts from fresh state. */
 export function GameList() {
   const username = normalizeUsername(useParams().username ?? "");
+  return <PlayerGames key={username} username={username} />;
+}
+
+function PlayerGames({ username }: { username: string }) {
   const navigate = useNavigate();
   const [archives, setArchives] = useState<string[] | null>(null);
   const [loadedMonths, setLoadedMonths] = useState(0);
   const [games, setGames] = useState<GameSummary[]>([]);
   const [hidden, setHidden] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every (re)start; results from an older run are dropped (StrictMode, username change).
   const run = useRef(0);
@@ -56,12 +61,6 @@ export function GameList() {
 
   const start = useCallback(async () => {
     const token = ++run.current;
-    setArchives(null);
-    setGames([]);
-    setHidden(0);
-    setLoadedMonths(0);
-    setLoading(true);
-    setError(null);
     try {
       const list = await chessCom.getArchives(username);
       if (token !== run.current) return;
@@ -75,10 +74,17 @@ export function GameList() {
   }, [username, loadMonth, fail]);
 
   useEffect(() => {
+    // start() only sets state after awaiting the network, not synchronously.
+    // oxlint-disable-next-line react/set-state-in-effect
     void start();
   }, [start]);
 
-  const retry = () => (archives ? loadMonth(archives, loadedMonths) : start());
+  function retry() {
+    if (archives) return loadMonth(archives, loadedMonths);
+    setLoading(true);
+    setError(null);
+    return start();
+  }
 
   return (
     <section>
