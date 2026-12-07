@@ -65,3 +65,20 @@ test("a game with a broken PGN shows can't review", async ({ page }) => {
   await page.goto("/u/hikaru/game/2000?m=2026-11");
   await expect(page.getByText("can't review")).toBeVisible();
 });
+
+test("summary counts labels and the eval graph jumps to a move", async ({ page }) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await expect(page.locator("[data-review-pass]")).toHaveAttribute("data-review-pass", "done", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("count-black-blunder")).toHaveText("1");
+  await expect(page.getByTestId("accuracy-white")).toHaveText(/^\d+(\.\d)?%$/);
+  const graph = page.getByTestId("eval-graph");
+  await graph.scrollIntoViewIfNeeded();
+  const box = (await graph.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
+  await expect(move(page, 7)).toHaveAttribute("aria-current", "true");
+  await page.mouse.click(box.x + 2, box.y + box.height / 2);
+  await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
+});

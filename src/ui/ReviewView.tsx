@@ -7,8 +7,10 @@ import { uciToSan } from "../game/tree";
 import { useReview } from "../review/useReview";
 import { Board } from "./Board";
 import { EvalBar } from "./EvalBar";
+import { EvalGraph } from "./EvalGraph";
 import { isError } from "./labels";
 import { MoveList } from "./MoveList";
+import { Summary } from "./Summary";
 
 export interface ReviewViewProps {
   game: GameSummary;
@@ -80,7 +82,7 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
   return (
     <div
       data-review-pass={review?.pass ?? "none"}
-      className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]"
+      className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)_16rem]"
     >
       <div>
         {engines.error && (
@@ -129,6 +131,23 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
             onSelect={setCurrent}
           />
         </div>
+      </div>
+      <div className="lg:col-span-2 xl:col-span-1">
+        {review && (
+          <Summary
+            summary={review.summary}
+            white={game.white.username}
+            black={game.black.username}
+          />
+        )}
+      </div>
+      <div className="lg:col-span-2 xl:col-span-3">
+        <EvalGraph
+          evals={review?.evals ?? []}
+          moves={review?.moves ?? []}
+          current={current.game ? current.ply : null}
+          onSelect={(ply) => setCurrent(mainline[ply])}
+        />
       </div>
     </div>
   );
