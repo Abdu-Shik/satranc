@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
-import { formatEval } from "../analysis/winrate";
+import { formatEval, scoreToWhiteCp } from "../analysis/winrate";
 import type { GameSummary } from "../chesscom/types";
 import { useEngines } from "../engine/useEngines";
 import { useLiveAnalysis } from "../engine/useLiveAnalysis";
@@ -9,11 +9,16 @@ import { useReview } from "../review/useReview";
 import { Board } from "./Board";
 import { EvalBar } from "./EvalBar";
 import { EvalGraph } from "./EvalGraph";
-import { isError } from "./labels";
+import { movePrefix } from "../game/rows";
+import { describeResult, moveVerdict } from "../review/describe";
+import { LabelCounts } from "./LabelCounts";
 import { LivePanel } from "./LivePanel";
-import { scoreToWhiteCp } from "../analysis/winrate";
 import { MoveList } from "./MoveList";
-import { Summary } from "./Summary";
+import { NavButtons } from "./NavButtons";
+import type { NavActions } from "./NavButtons";
+import { PlayersBar, PlayerStrip } from "./Players";
+import { useMediaQuery } from "./useMediaQuery";
+import { Verdict } from "./Verdict";
 
 export interface ReviewViewProps {
   game: GameSummary;
@@ -90,94 +95,133 @@ export function ReviewView({ game, username, parsed }: ReviewViewProps) {
   const before = current.game && current.ply > 0 ? review?.evals[current.ply - 1] : undefined;
   const best = reviewEval?.bestMoveUci ?? live[0]?.pv[0] ?? null;
 
-  let betterText: string | null = null;
-  if (
-    moveReview &&
-    isError(moveReview.label) &&
-    moveReview.bestMoveUci &&
-    before &&
-    current.parent
-  ) {
-    betterText = `Better was ${uciToSan(current.parent.fen, moveReview.bestMoveUci)} (${formatEval(before.whiteCp)})`;
+  let verdict = null;
+  if (moveReview && current.parent && current.san) {
+    const better = moveReview.bestMoveUci
+      ? uciToSan(current.parent.fen, moveReview.bestMoveUci)
+      : null;
+    const text = moveVerdict(
+      `${movePrefix(current, true)} ${current.san}`,
+      moveReview.label,
+      better,
+      before ? formatEval(before.whiteCp) : null,
+    );
+    verdict = <Verdict label={moveReview.label} title={text.title} detail={text.detail} />;
+  }
+
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  const result = describeResult(game.white, game.black, mainline.length - 1);
+  const nav: NavActions = {
+    first: () => setCurrent(mainline[0]),
+    prev: () => current.parent && setCurrent(current.parent),
+    next: () => current.children[0] && setCurrent(current.children[0]),
+    last: goEnd,
+    flip: () => setOrientation((o) => (o === "white" ? "black" : "white")),
+  };
+
+  const board = (
+    <Board
+      fen={current.fen}
+      orientation={orientation}
+      lastMove={squares(current.uci)}
+      arrows={best ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : []}
+      badge={
+        moveReview && current.uci
+          ? { square: current.uci.slice(2, 4), label: moveReview.label }
+          : undefined
+      }
+      onMove={onMove}
+    />
+  );
+  const evalCp = reviewEval?.whiteCp ?? liveCp;
+  const status = review && review.pass !== "done" && (
+    <span className="bg-raised text-soft rounded-md px-2 py-0.5 text-xs">
+      {review.pass === "fast" ? "analysing…" : "refining…"}
+    </span>
+  );
+  const banner = engines.error && (
+    <p className="rounded-lg bg-[#3a1a1c] px-3 py-2 text-sm text-[#ffc9c9]">{engines.error}</p>
+  );
+  const moveList = (
+    <div
+      data-testid="move-list"
+      className="border-line bg-panel max-h-[28rem] overflow-y-auto rounded-xl border p-2"
+    >
+      <MoveList
+        mainline={mainline}
+        moves={review?.moves ?? []}
+        current={current}
+        onSelect={setCurrent}
+        onDelete={onDelete}
+      />
+    </div>
+  );
+  const graph = (
+    <EvalGraph
+      evals={review?.evals ?? []}
+      moves={review?.moves ?? []}
+      current={current.game ? current.ply : null}
+      onSelect={(ply) => setCurrent(mainline[Math.min(ply, mainline.length - 1)])}
+    />
+  );
+  const pass = review?.pass ?? "none";
+
+  if (!desktop) {
+    const top = orientation === "white" ? "black" : "white";
+    const bottom = orientation === "white" ? "white" : "black";
+    return (
+      <div data-review-pass={pass} className="flex flex-col gap-2.5 pb-20">
+        {banner}
+        <PlayerStrip color={top} player={game[top]} summary={review?.summary[top]} />
+        <div className="px-0.5">{board}</div>
+        <div className="px-0.5">
+          <EvalBar whiteCp={evalCp} orientation={orientation} direction="horizontal" />
+        </div>
+        <PlayerStrip color={bottom} player={game[bottom]} summary={review?.summary[bottom]} />
+        <div className="flex flex-col gap-2.5 px-2">
+          {verdict}
+          {status && <div>{status}</div>}
+          {moveList}
+          <LivePanel fen={current.fen} lines={live} />
+          {review && <LabelCounts summary={review.summary} />}
+          {graph}
+        </div>
+        <nav
+          aria-label="Move navigation"
+          className="bg-ink border-line fixed inset-x-0 bottom-0 z-10 border-t px-3 py-2"
+        >
+          <NavButtons actions={nav} withFlip />
+        </nav>
+      </div>
+    );
   }
 
   return (
-    <div
-      data-review-pass={review?.pass ?? "none"}
-      className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)_16rem]"
-    >
-      <div>
-        {engines.error && (
-          <p className="mb-2 rounded bg-red-900/50 px-3 py-2 text-sm text-red-200">
-            {engines.error}
-          </p>
-        )}
-        <div className="flex gap-1 sm:gap-2">
-          <EvalBar whiteCp={reviewEval?.whiteCp ?? liveCp} orientation={orientation} />
-          <div className="flex-1">
-            <Board
-              fen={current.fen}
-              orientation={orientation}
-              lastMove={squares(current.uci)}
-              arrows={best ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : []}
-              badge={
-                moveReview && current.uci
-                  ? { square: current.uci.slice(2, 4), label: moveReview.label }
-                  : undefined
-              }
-              onMove={onMove}
-            />
+    <div data-review-pass={pass} className="flex flex-col gap-5">
+      <PlayersBar white={game.white} black={game.black} summary={review?.summary} result={result} />
+      {banner}
+      <div className="flex flex-wrap items-start gap-6">
+        <section aria-label="Board" className="flex max-w-[584px] flex-[1_1_520px] flex-col gap-3">
+          <div className="flex gap-2">
+            <EvalBar whiteCp={evalCp} orientation={orientation} />
+            <div className="flex-1">{board}</div>
           </div>
-        </div>
-        <p data-testid="better-move" className="mt-2 min-h-6 text-sm text-stone-300">
-          {betterText}
-        </p>
-      </div>
-      <div className="order-3 min-w-0 lg:order-none">
-        <div className="mb-2 flex items-center justify-between text-sm">
-          <span>
-            {game.white.username} ({game.white.rating}) – {game.black.username} ({game.black.rating}
-            )
-          </span>
-          {review && review.pass !== "done" && (
-            <span className="rounded bg-stone-700 px-2 py-0.5 text-xs text-stone-300">
-              {review.pass === "fast" ? "analysing…" : "refining…"}
-            </span>
-          )}
-        </div>
-        <div
-          data-testid="move-list"
-          className="max-h-[32rem] overflow-y-auto rounded border border-stone-800 p-2"
+          <div className="flex flex-col gap-3 pl-6">
+            <NavButtons actions={nav} withFlip />
+            {verdict}
+          </div>
+        </section>
+        <section
+          aria-label="Moves and engine"
+          className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5"
         >
-          <MoveList
-            mainline={mainline}
-            moves={review?.moves ?? []}
-            current={current}
-            onSelect={setCurrent}
-            onDelete={onDelete}
-          />
-        </div>
-        <div className="mt-3">
+          {status && <div className="flex justify-end">{status}</div>}
+          {review && <LabelCounts summary={review.summary} />}
+          {moveList}
           <LivePanel fen={current.fen} lines={live} />
-        </div>
+        </section>
       </div>
-      <div className="order-2 lg:order-none lg:col-span-2 xl:col-span-1">
-        {review && (
-          <Summary
-            summary={review.summary}
-            white={game.white.username}
-            black={game.black.username}
-          />
-        )}
-      </div>
-      <div className="order-4 lg:order-none lg:col-span-2 xl:col-span-3">
-        <EvalGraph
-          evals={review?.evals ?? []}
-          moves={review?.moves ?? []}
-          current={current.game ? current.ply : null}
-          onSelect={(ply) => setCurrent(mainline[Math.min(ply, mainline.length - 1)])}
-        />
-      </div>
+      {graph}
     </div>
   );
 }

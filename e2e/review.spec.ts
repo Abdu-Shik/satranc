@@ -79,7 +79,10 @@ test("summary counts labels and the eval graph jumps to a move", async ({ page }
   const box = (await graph.boundingBox())!;
   await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
   await expect(move(page, 7)).toHaveAttribute("aria-current", "true");
-  await page.mouse.click(box.x + 2, box.y + box.height / 2);
+  // the verdict box under the board can move the graph: measure again
+  await graph.scrollIntoViewIfNeeded();
+  const box2 = (await graph.boundingBox())!;
+  await page.mouse.click(box2.x + 2, box2.y + box2.height / 2);
   await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
 });
 
@@ -131,4 +134,26 @@ test("deleting the variation you are on returns to the game", async ({ page }) =
   await drag(page, "g7", "g6");
   await page.getByRole("button", { name: "Delete variation" }).click();
   await expect(move(page, 5)).toHaveAttribute("aria-current", "true");
+});
+
+test("on-screen buttons step through the game and the verdict explains each move", async ({
+  page,
+}) => {
+  await mockChessCom(page);
+  await page.goto(`${GAME}?m=2026-11`);
+  await expect(page.locator("[data-review-pass]")).toHaveAttribute("data-review-pass", "done", {
+    timeout: 60_000,
+  });
+  const next = page.getByRole("button", { name: "Next move" });
+  for (let i = 0; i < 7; i++) await next.click();
+  await expect(move(page, 7)).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("better-move")).toContainText("4. Qxf7# is the best move");
+  await page.getByRole("button", { name: "Previous move" }).click();
+  await expect(page.getByTestId("better-move")).toContainText("3... Nf6 is a blunder");
+  await page.getByRole("button", { name: "First move" }).click();
+  await expect(page.getByTestId("better-move")).toHaveCount(0);
+  await page.getByRole("button", { name: "Last move" }).click();
+  await expect(move(page, 7)).toHaveAttribute("aria-current", "true");
+  await page.getByRole("button", { name: "Flip board" }).click();
+  await expect(page.locator(".cg-wrap.orientation-black")).toHaveCount(1);
 });

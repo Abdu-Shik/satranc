@@ -29,20 +29,24 @@ function pvToSan(fen: string, pv: string[]): string {
 export function LivePanel({ fen, lines }: { fen: string; lines: EngineInfo[] }) {
   const turn = fen.split(" ")[1] === "b" ? "b" : "w";
   return (
-    <div className="rounded border border-stone-800 p-2 text-sm">
-      <div className="mb-1 flex justify-between text-xs text-stone-400">
-        <span>Stockfish</span>
+    <div className="border-line bg-panel flex flex-col gap-2 rounded-xl border px-3.5 py-3 text-sm">
+      <div className="text-faint flex justify-between text-xs">
+        <span className="font-semibold tracking-[0.06em] uppercase">Stockfish</span>
         <span>{lines[0] ? `depth ${lines[0].depth}` : "thinking…"}</span>
       </div>
-      <ul>
+      <ul className="flex flex-col gap-1">
         {lines.map((line) => (
-          <li key={line.multipv} data-testid="live-line" className="flex gap-2 truncate py-0.5">
-            <span className="w-12 shrink-0 font-mono font-semibold">
+          <li
+            key={line.multipv}
+            data-testid="live-line"
+            className="flex gap-3 overflow-hidden py-0.5 whitespace-nowrap"
+          >
+            <span className="w-11 shrink-0 rounded-[5px] bg-[#f2f0ea] py-0.5 text-center font-bold text-[#141414] tabular-nums">
               {"mate" in line.score && line.score.mate !== 0
                 ? `${scoreToWhiteCp(line.score, turn) > 0 ? "+" : "-"}M${Math.abs(line.score.mate)}`
                 : formatEval(scoreToWhiteCp(line.score, turn))}
             </span>
-            <span className="truncate text-stone-300">{pvToSan(fen, line.pv)}</span>
+            <span className="truncate text-[#c9d2cd]">{pvToSan(fen, line.pv)}</span>
           </li>
         ))}
       </ul>

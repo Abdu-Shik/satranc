@@ -36,20 +36,20 @@ export function EvalGraph({ evals, moves, current, onSelect }: EvalGraphProps) {
     <div
       data-testid="eval-graph"
       onClick={click}
-      className="relative h-28 cursor-pointer overflow-hidden rounded bg-stone-700"
+      className="border-line relative h-[72px] cursor-pointer overflow-hidden rounded-xl border bg-[#26302b] lg:h-30"
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         className="absolute inset-0 h-full w-full"
       >
-        <path d={area} className="fill-stone-100" />
+        <path d={area} fill="#e7e3da" />
         <line
           x1={0}
           x2={W}
           y1={H / 2}
           y2={H / 2}
-          className="stroke-stone-500"
+          stroke="#6f7c75"
           vectorEffect="non-scaling-stroke"
         />
         {current !== null && (
@@ -58,7 +58,7 @@ export function EvalGraph({ evals, moves, current, onSelect }: EvalGraphProps) {
             x2={x(current)}
             y1={0}
             y2={H}
-            className="stroke-emerald-500"
+            className="stroke-accent"
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
@@ -72,7 +72,7 @@ export function EvalGraph({ evals, moves, current, onSelect }: EvalGraphProps) {
           <span
             key={m.ply}
             title={`${LABEL_STYLE[m.label].text} at ply ${m.ply}`}
-            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-stone-900"
+            className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#0f1412]"
             style={{
               left: `${(m.ply / last) * 100}%`,
               top: `${Math.min(94, Math.max(6, y(after.whiteCp)))}%`,

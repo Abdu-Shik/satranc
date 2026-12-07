@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { normalizeUsername, RateLimitedError } from "../chesscom/client";
 import { chessCom } from "../chesscom/instance";
 import type { GameSummary } from "../chesscom/types";
@@ -55,18 +55,12 @@ export function Review() {
     }
   }, [load]);
 
-  const back = (
-    <Link to={`/u/${username}`} className="text-sm text-stone-400 hover:text-stone-200">
-      ← {username}'s games
-    </Link>
-  );
-
-  if (load.status === "loading") return <p className="text-stone-400">Loading game…</p>;
+  const page = "mx-auto w-full max-w-[1200px] px-1 pt-3 pb-10 sm:px-6 sm:pt-6";
+  if (load.status === "loading") return <p className={`${page} text-muted`}>Loading game…</p>;
   if (load.status === "error")
     return (
-      <div>
-        {back}
-        <p className="mt-4 text-red-400">
+      <div className={page}>
+        <p className="text-[#ff8a8a]">
           {load.message}
           {load.message !== "Game not found" && (
             <button
@@ -74,7 +68,7 @@ export function Review() {
                 setLoad({ status: "loading" });
                 setAttempt((n) => n + 1);
               }}
-              className="ml-3 rounded border border-red-400 px-2 py-0.5"
+              className="ml-3 rounded-md border border-[#ff8a8a] px-2 py-0.5"
             >
               Retry
             </button>
@@ -84,14 +78,12 @@ export function Review() {
     );
   if (parsed === "invalid" || !parsed)
     return (
-      <div>
-        {back}
-        <p className="mt-4 text-red-400">This game can't review: its moves could not be read.</p>
+      <div className={page}>
+        <p className="text-[#ff8a8a]">This game can't review: its moves could not be read.</p>
       </div>
     );
   return (
-    <div>
-      {back}
+    <div className={page}>
       <ReviewView key={load.game.id} game={load.game} username={username} parsed={parsed} />
     </div>
   );

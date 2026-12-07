@@ -30,13 +30,13 @@ function MoveButton({
       data-label={review?.label}
       aria-current={selected ? "true" : undefined}
       onClick={() => onSelect(node)}
-      className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-left ${
-        selected ? "bg-stone-600" : "hover:bg-stone-800"
+      className={`flex h-8.5 items-center gap-1.5 rounded-md px-2.5 text-left text-[15px] font-medium ${
+        selected ? "bg-selected" : "hover:bg-hover"
       }`}
     >
       <span>{node.san}</span>
       {style && (
-        <span className="text-xs font-bold" style={{ color: style.color }} title={style.text}>
+        <span className="text-xs font-extrabold" style={{ color: style.color }} title={style.text}>
           {style.symbol}
         </span>
       )}
@@ -64,7 +64,7 @@ function Variation({
   return (
     <div
       data-testid="variation"
-      className="my-0.5 ml-4 flex flex-wrap items-center gap-x-1 border-l-2 border-stone-700 pl-2 text-stone-300"
+      className="my-0.5 ml-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-l-2 border-[#3a4540] py-1 pl-3 text-sm text-[#c9d2cd]"
     >
       {line.map((node, i) => (
         <span key={node.id} className="contents">
@@ -72,7 +72,7 @@ function Variation({
             data-testid="var-move"
             aria-current={node === current ? "true" : undefined}
             onClick={() => onSelect(node)}
-            className={`rounded px-1 ${node === current ? "bg-stone-600 text-stone-100" : "hover:bg-stone-800"}`}
+            className={`rounded-md px-2 py-0.5 ${node === current ? "bg-selected text-fg" : "hover:bg-hover"}`}
           >
             {movePrefix(node, i === 0)}
             {movePrefix(node, i === 0) && " "}
@@ -93,9 +93,20 @@ function Variation({
         aria-label="Delete variation"
         title="Delete variation"
         onClick={() => onDelete(start)}
-        className="ml-1 rounded px-1 text-stone-500 hover:bg-stone-800 hover:text-red-400"
+        className="text-faint hover:bg-hover ml-auto flex size-8 items-center justify-center rounded-md hover:text-[#ff8a8a]"
       >
-        ✕
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
       </button>
     </div>
   );
@@ -111,7 +122,7 @@ export function MoveList({ mainline, moves, current, onSelect, onDelete }: MoveL
         onSelect={onSelect}
       />
     ) : (
-      <span className="px-1.5 text-stone-500">…</span>
+      <span className="text-faint px-2.5 py-1.5">…</span>
     );
 
   const variations = (node: MoveNode | undefined) =>
@@ -124,11 +135,11 @@ export function MoveList({ mainline, moves, current, onSelect, onDelete }: MoveL
       : null;
 
   return (
-    <ol className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 text-sm">
+    <ol className="grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)] gap-y-0.5">
       {variations(mainline[0])}
       {toRows(mainline.slice(1)).map((row) => (
         <li key={row.no} className="contents">
-          <span className="py-0.5 pr-2 text-right text-stone-500">{row.no}.</span>
+          <span className="pt-2 pr-2 text-right text-[13px] text-[#6f7c75]">{row.no}.</span>
           {cell(row.white)}
           {cell(row.black)}
           {variations(row.white)}

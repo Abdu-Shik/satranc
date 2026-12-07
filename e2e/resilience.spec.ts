@@ -64,5 +64,5 @@ test("clicking the graph of a game with no moves does not crash", async ({ page 
   const box = (await graph.boundingBox())!;
   await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
   await expect(page.locator(".cg-wrap")).toBeVisible();
-  await expect(page.getByText("hikaru (1500) – friend (1480)")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Players" })).toContainText("abandonment");
 });
