@@ -1,0 +1,92 @@
+import { describe, expect, test } from "vitest";
+import { reviewMoves, summarize } from "./classify";
+import type { MoveReview, PositionEval } from "./types";
+
+function ev(whiteCp: number, bestMoveUci: string | null = "a1a2"): PositionEval {
+  return { depth: 12, whiteCp, bestMoveUci, pv: bestMoveUci ? [bestMoveUci] : [] };
+}
+
+/** Builds evals where evals[i].bestMoveUci is never the played move unless stated. */
+function labels(cps: number[], played: string[], best: (string | null)[] = []) {
+  const evals = cps.map((cp, i) => ev(cp, best[i] ?? "z9z9"));
+  return reviewMoves(evals, played).map((r) => r.label);
+}
+
+describe("reviewMoves", () => {
+  test("opening moves inside ±30 cp are book", () => {
+    expect(labels([20, 25], ["e2e4"])).toEqual(["book"]);
+  });
+
+  test("book stops at the first move leaving the ±30 window and never resumes", () => {
+    const result = labels([20, 25, 80, 20], ["e2e4", "e7e5", "g1f3"]);
+    expect(result[0]).toBe("book");
+    expect(result[1]).not.toBe("book");
+    expect(result[2]).not.toBe("book");
+  });
+
+  test("white losing 50 win% is a blunder", () => {
+    // white move at ply 1, from +300 to -300
+    expect(labels([300, -300], ["e2e4"])).toEqual(["blunder"]);
+  });
+
+  test("black thresholds use black's point of view", () => {
+    // ply 2 is black: 0 → +300 for white is a mistake for black (Δ ≈ 25.1)
+    expect(labels([200, 0, 300], ["e2e4", "e7e5"])[1]).toBe("mistake");
+    // 0 → +120 (Δ ≈ 10.9) is an inaccuracy
+    expect(labels([200, 0, 120], ["e2e4", "e7e5"])[1]).toBe("inaccuracy");
+    // 0 → +100 (Δ ≈ 9.1) is good
+    expect(labels([200, 0, 100], ["e2e4", "e7e5"])[1]).toBe("good");
+  });
+
+  test("playing the engine's top move is best", () => {
+    expect(labels([200, 150], ["e2e4"], ["e2e4"])).toEqual(["best"]);
+  });
+
+  test("delivering mate with the top move is best", () => {
+    expect(labels([10000, 10000], ["d1h5"], ["d1h5"])).toEqual(["best"]);
+  });
+
+  test("reports win drop, accuracy and the engine move", () => {
+    const [review] = reviewMoves([ev(300, "g1f3"), ev(-300)], ["e2e4"]);
+    expect(review.ply).toBe(1);
+    expect(review.winDrop).toBeCloseTo(50.2, 0);
+    expect(review.accuracy).toBeLessThan(15);
+    expect(review.bestMoveUci).toBe("g1f3");
+  });
+
+  test("needs exactly one more eval than moves", () => {
+    expect(() => reviewMoves([ev(0)], ["e2e4"])).toThrow();
+  });
+});
+
+describe("summarize", () => {
+  function review(ply: number, label: MoveReview["label"], accuracy: number): MoveReview {
+    return { ply, label, accuracy, winDrop: 0, bestMoveUci: null };
+  }
+
+  test("an empty game has no accuracy", () => {
+    const s = summarize([]);
+    expect(s.white.accuracy).toBeNull();
+    expect(s.black.accuracy).toBeNull();
+    expect(s.white.counts.blunder).toBe(0);
+  });
+
+  test("a side without moves has null accuracy, never NaN", () => {
+    const s = summarize([review(1, "best", 90)]);
+    expect(s.white.accuracy).toBe(90);
+    expect(s.black.accuracy).toBeNull();
+  });
+
+  test("averages accuracy and counts labels per side", () => {
+    const s = summarize([
+      review(1, "best", 100),
+      review(2, "blunder", 10),
+      review(3, "mistake", 50),
+      review(4, "blunder", 20),
+    ]);
+    expect(s.white.accuracy).toBe(75);
+    expect(s.black.accuracy).toBe(15);
+    expect(s.black.counts.blunder).toBe(2);
+    expect(s.white.counts.mistake).toBe(1);
+  });
+});
