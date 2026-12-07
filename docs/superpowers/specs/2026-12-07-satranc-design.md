@@ -134,16 +134,16 @@ full width):
 
 ## Error handling
 
-| Case                        | Behavior                                                  |
-| --------------------------- | --------------------------------------------------------- |
-| Player 404                  | Home page: "No Chess.com player '<name>'"                 |
-| Empty archive list          | Empty state on game list                                  |
-| 429 after retry             | "Chess.com busy, try again" + retry button                |
-| Network error               | Retry button; cached reviews still open                   |
-| Variant games               | Filtered; "N variant games hidden"                        |
-| Engine fails to load        | Game viewable without analysis + banner                   |
-| No cross-origin isolation   | Single-threaded Stockfish                                 |
-| PGN parse error             | Game marked "can't review"; page does not crash           |
+| Case                      | Behavior                                        |
+| ------------------------- | ----------------------------------------------- |
+| Player 404                | Home page: "No Chess.com player '<name>'"       |
+| Empty archive list        | Empty state on game list                        |
+| 429 after retry           | "Chess.com busy, try again" + retry button      |
+| Network error             | Retry button; cached reviews still open         |
+| Variant games             | Filtered; "N variant games hidden"              |
+| Engine fails to load      | Game viewable without analysis + banner         |
+| No cross-origin isolation | Single-threaded Stockfish                       |
+| PGN parse error           | Game marked "can't review"; page does not crash |
 
 ## Testing
 
